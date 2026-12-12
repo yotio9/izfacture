@@ -1,0 +1,12 @@
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "korafacture.settings"
+python_files = ["test_*.py", "*_tests.py", "tests.py"]
+addopts = "-ra"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+exclude = ["static", "templates", "migrations"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
