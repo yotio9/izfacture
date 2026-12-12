@@ -1,0 +1,8 @@
+<div class="line-item" data-line-index="{{ form.prefix }}">
+  <label>Description{{ form.description }}{% for error in form.description.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+  <label>Qt&eacute;{{ form.quantity }}{% for error in form.quantity.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+  <label>Prix unitaire{{ form.unit_price }}{% for error in form.unit_price.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+  <button type="button" class="remove-line" aria-label="Supprimer cette ligne" onclick="removeInvoiceLine(this)">&times;</button>
+  {% if form.DELETE %}<span class="delete-field">{{ form.DELETE }}</span>{% endif %}
+  {% for hidden in form.hidden_fields %}{{ hidden }}{% endfor %}
+</div>

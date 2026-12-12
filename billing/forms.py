@@ -1,6 +1,11 @@
-from django import forms
+from datetime import timedelta
+from decimal import Decimal
 
-from billing.models import Client
+from django import forms
+from django.forms import BaseInlineFormSet, inlineformset_factory
+from django.utils import timezone
+
+from billing.models import Client, Invoice, InvoiceLine
 
 
 class ClientForm(forms.ModelForm):
@@ -17,3 +22,97 @@ class ClientForm(forms.ModelForm):
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
+
+
+class InvoiceForm(forms.ModelForm):
+    class Meta:
+        model = Invoice
+        fields = [
+            "client",
+            "issue_date",
+            "due_date",
+            "vat_enabled",
+            "vat_rate",
+            "notes",
+            "payment_terms",
+        ]
+        widgets = {
+            "client": forms.Select(attrs={"id": "id_client"}),
+            "issue_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "due_date": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "vat_enabled": forms.CheckboxInput(attrs={"form": "invoiceForm"}),
+            "vat_rate": forms.NumberInput(
+                attrs={
+                    "step": "0.01",
+                    "min": "0",
+                    "form": "invoiceForm",
+                    "aria-label": "Taux de TVA",
+                }
+            ),
+            "notes": forms.Textarea(attrs={"rows": 3}),
+            "payment_terms": forms.Textarea(attrs={"rows": 2}),
+        }
+
+    def __init__(self, *args, user, initial_client=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        profile = user.profile
+        self.fields["client"].queryset = Client.objects.for_owner(user).filter(archived=False)
+        today = timezone.localdate()
+        self.fields["issue_date"].initial = today
+        self.fields["due_date"].initial = today + timedelta(days=profile.default_payment_terms_days)
+        self.fields["vat_rate"].initial = profile.default_vat_rate
+        self.fields[
+            "payment_terms"
+        ].initial = f"Paiement sous {profile.default_payment_terms_days} jours."
+        if profile.iban_or_mobile_money:
+            self.fields["payment_terms"].initial += f" {profile.iban_or_mobile_money}"
+        if initial_client:
+            self.fields["client"].initial = initial_client.pk
+
+
+class InvoiceLineForm(forms.ModelForm):
+    DELETE = forms.BooleanField(required=False)
+    quantity = forms.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        min_value=Decimal("0.01"),
+        initial=Decimal("1.00"),
+        widget=forms.NumberInput(attrs={"step": "0.01", "min": "0.01", "inputmode": "decimal"}),
+    )
+    unit_price = forms.IntegerField(
+        min_value=0,
+        widget=forms.NumberInput(attrs={"min": "0", "inputmode": "numeric", "placeholder": "0"}),
+    )
+
+    class Meta:
+        model = InvoiceLine
+        fields = ["description", "quantity", "unit_price"]
+        widgets = {
+            "description": forms.TextInput(attrs={"placeholder": "Ex. Conseil et accompagnement"})
+        }
+
+
+class BaseInvoiceLineFormSet(BaseInlineFormSet):
+    def clean(self):
+        super().clean()
+        if not self.is_bound:
+            return
+        if any(self.errors):
+            return
+        if not any(
+            form.has_changed() and not form.cleaned_data.get("DELETE") for form in self.forms
+        ):
+            raise forms.ValidationError("Ajoutez au moins une ligne à la facture.")
+
+
+InvoiceLineFormSet = inlineformset_factory(
+    Invoice,
+    InvoiceLine,
+    form=InvoiceLineForm,
+    formset=BaseInvoiceLineFormSet,
+    fields=["description", "quantity", "unit_price"],
+    extra=1,
+    can_delete=True,
+    min_num=1,
+    validate_min=True,
+)

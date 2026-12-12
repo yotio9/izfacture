@@ -1,0 +1,38 @@
+<div class="page-title"><div><a href="{% url 'invoices' %}" class="back-link">&larr; Retour aux factures</a><h1>{% if invoice %}Modifier la facture{% else %}Cr&eacute;er une facture{% endif %}</h1><p>Quelques d&eacute;tails et c&rsquo;est pr&ecirc;t &agrave; partir.</p></div><span class="draft-pill">{% if invoice %}{{ invoice.number }}{% else %}NOUVELLE FACTURE{% endif %}</span></div>
+<div class="create-layout" x-data="invoicePreview()" x-init="$nextTick(() =&gt; recalculate())" @input.debounce.100ms="recalculate()" @change="recalculate()">
+  <form class="panel invoice-form" id="invoiceForm" method="post" novalidate>
+    {% csrf_token %}{{ line_formset.management_form }}
+    <section class="form-section"><div class="section-number">01</div><div class="section-content">
+      <h2>&Agrave; qui s&rsquo;adresse cette facture&nbsp;?</h2><p>Choisissez un client et les dates importantes.</p>
+      <label>Client <span class="required">*</span>{{ form.client }}{% for error in form.client.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <button type="button" class="inline-add" onclick="document.getElementById('quickClientDialog').showModal()">+ Ajouter un nouveau client</button>
+      <div class="field-row"><label>Date d&rsquo;&eacute;mission{{ form.issue_date }}{% for error in form.issue_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label><label>Date d&rsquo;&eacute;ch&eacute;ance{{ form.due_date }}{% for error in form.due_date.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label></div>
+      {% for error in form.non_field_errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+    </div></section>
+    <section class="form-section"><div class="section-number">02</div><div class="section-content">
+      <h2>Qu&rsquo;avez-vous r&eacute;alis&eacute;&nbsp;?</h2><p>Ajoutez les prestations ou produits factur&eacute;s.</p>
+      <div id="lineItems">{% for line_form in line_formset.forms %}{% include 'billing/invoice_line_form.html' with form=line_form %}{% endfor %}</div>
+      {% for error in line_line_formset.non_form_errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+      <button type="button" class="inline-add add-line" hx-get="{% url 'htmx_invoice_line' %}" hx-include="#id_lines-TOTAL_FORMS" hx-target="#lineItems" hx-swap="beforeend">+ Ajouter une ligne</button>
+    </div></section>
+    <section class="form-section"><div class="section-number">03</div><div class="section-content">
+      <h2>Un mot pour votre client&nbsp;?</h2><p>Ajoutez une note ou vos conditions de r&egrave;glement.</p>
+      <label>Note{{ form.notes }}{% for error in form.notes.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+      <label class="terms-field">Conditions de paiement{{ form.payment_terms }}{% for error in form.payment_terms.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>
+    </div></section>
+    {% for error in line_formset.non_form_errors %}<p class="field-error form-error">{{ error }}</p>{% endfor %}
+    <div class="form-actions"><button class="btn btn-outline" type="submit" name="action" value="draft">Enregistrer en brouillon</button><button class="btn btn-primary" type="submit" name="action" value="send">Enregistrer et envoyer <span>&rarr;</span></button></div>
+  </form>
+  <button type="button" class="btn btn-outline preview-toggle" onclick="toggleInvoicePreview()">Aper&ccedil;u de la facture</button>
+  <aside class="panel preview-panel" id="invoicePreviewPanel"><div class="preview-heading"><span class="preview-icon">&#9635;</span><div><b>Aper&ccedil;u de la facture</b><small>Le total se met &agrave; jour automatiquement</small></div></div>
+    <div class="preview-paper"><div class="preview-brand"><span class="logo mini-logo">k<span>&bull;</span></span><span>{{ profile.company_name|upper }}</span></div>
+      <div class="preview-inv"><div><small>FACTURE</small><b>{% if invoice %}{{ invoice.number }}{% else %}{{ draft_number }}{% endif %}</b></div><span class="draft-tag">BROUILLON</span></div>
+      <div class="preview-line"><span>Client</span><b id="previewClient">{% if form.client.value %}{{ form.client.value }}{% else %}&mdash;{% endif %}</b></div>
+      <div id="previewLines"></div>
+      <div class="preview-line"><span>Sous-total HT</span><b id="subtotal">0 FCFA</b></div>
+      <div class="preview-line tax-line"><span>TVA <label class="switch">{{ form.vat_enabled }}<i></i></label> <span class="tax-rate-field">{{ form.vat_rate }} %</span></span><b id="taxAmount">0 FCFA</b></div>
+      <div class="preview-total"><span>Total &agrave; payer</span><b id="total">0 <small>FCFA</small></b></div>
+    </div><div class="preview-tip">&#10022; <span>Une facture claire, c&rsquo;est un paiement plus rapide.</span></div>
+  </aside>
+</div>
+<dialog id="quickClientDialog" class="quick-client-dialog"><form hx-post="{% url 'htmx_quick_client' %}" hx-target="#quickClientFeedback" hx-swap="innerHTML" class="quick-client-form">{% csrf_token %}<button class="modal-close" type="button" onclick="this.closest('dialog').close()" aria-label="Fermer">&times;</button><span class="modal-symbol">&#9823;</span><h2>Ajouter un client</h2><p>Ajoutez ses coordonn&eacute;es sans quitter la facture.</p>{% for field in quick_client_form %}<label>{{ field.label }}{{ field }}{% for error in field.errors %}<small class="field-error">{{ error }}</small>{% endfor %}</label>{% endfor %}<div id="quickClientFeedback">{% for error in quick_client_form.non_field_errors %}<small class="field-error">{{ error }}</small>{% endfor %}</div><button class="btn btn-primary full-btn" type="submit">Ajouter le client</button></form></dialog>

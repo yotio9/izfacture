@@ -1,17 +1,118 @@
-const moneyFmt = n => new Intl.NumberFormat('fr-FR').format(Math.round(n || 0));
-function toast(message){const el=document.getElementById('toast');if(!el)return;el.textContent=message;el.classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove('show'),2600)}
-function openModal(){document.getElementById('modal')?.classList.remove('hidden')}
-function closeModal(){document.getElementById('modal')?.classList.add('hidden')}
-document.getElementById('modal')?.addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
-document.querySelectorAll('.filter').forEach(btn=>btn.addEventListener('click',()=>{document.querySelector('.filter.active')?.classList.remove('active');btn.classList.add('active');filterInvoices()}));
-function filterInvoices(){const filter=document.querySelector('.filter.active')?.dataset.filter||'all';const q=(document.getElementById('invoiceSearch')?.value||'').toLowerCase();document.querySelectorAll('[data-kind][data-search]').forEach(row=>{const ok=(filter==='all'||row.dataset.kind===filter)&&row.dataset.search.toLowerCase().includes(q);row.style.display=ok?'':'none'})}
-document.getElementById('invoiceSearch')?.addEventListener('input',filterInvoices);
-document.getElementById('clientSearch')?.addEventListener('input',e=>{const q=e.target.value.toLowerCase();document.querySelectorAll('.client-card').forEach(c=>c.style.display=c.dataset.client.toLowerCase().includes(q)?'':'none')});
-document.getElementById('globalSearch')?.addEventListener('input',e=>{if(document.getElementById('invoiceSearch')){document.getElementById('invoiceSearch').value=e.target.value;filterInvoices()}else if(document.getElementById('clientSearch')){document.getElementById('clientSearch').value=e.target.value;document.getElementById('clientSearch').dispatchEvent(new Event('input'))}});
-document.addEventListener('keydown',e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'){e.preventDefault();const s=document.getElementById('globalSearch');s?.classList.toggle('hidden');s?.focus()}if(e.key==='Escape'){closeModal();document.getElementById('globalSearch')?.classList.add('hidden')}});
-function addLine(){const host=document.getElementById('lineItems');if(!host)return;const row=document.createElement('div');row.className='line-item';row.innerHTML='<label>Description<input placeholder="Ex. Conseil et accompagnement" required></label><label>Qté<input class="qty" type="number" value="1" min="1" inputmode="numeric"></label><label>Prix unitaire<input class="price" type="number" value="0" min="0" inputmode="numeric" placeholder="0"></label><button type="button" class="remove-line" aria-label="Supprimer cette ligne" onclick="removeLine(this)">×</button>';host.appendChild(row);row.querySelectorAll('input').forEach(i=>i.addEventListener('input',calculate));calculate()}
-function removeLine(button){const lines=document.querySelectorAll('.line-item');if(lines.length>1)button.closest('.line-item').remove();calculate()}
-function calculate(){let subtotal=0;document.querySelectorAll('.line-item').forEach(row=>subtotal+=(Number(row.querySelector('.qty')?.value)||0)*(Number(row.querySelector('.price')?.value)||0));const taxed=document.getElementById('taxToggle')?.checked??true;const tax=taxed?subtotal*.18:0;const set=(id,n)=>{const el=document.getElementById(id);if(el)el.textContent=moneyFmt(n)+' FCFA'};set('subtotal',subtotal);set('taxAmount',tax);const rate=document.getElementById('taxRate');if(rate)rate.textContent=taxed?'18 %':'0 %';const total=document.getElementById('total');if(total)total.innerHTML=moneyFmt(subtotal+tax)+' <small>FCFA</small>'}
-document.querySelectorAll('.line-item input').forEach(i=>i.addEventListener('input',calculate));document.getElementById('taxToggle')?.addEventListener('change',calculate);calculate();
-function saveInvoice(event){event.preventDefault();toast('Facture enregistrée en brouillon');setTimeout(()=>{window.location.href='/factures/'},700)}
-function markPaid(){toast('Paiement enregistré ✓')}
+const moneyFmt = value => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(value || 0));
+
+function toast(message) {
+  const el = document.getElementById('toast');
+  if (!el) return;
+  el.textContent = message;
+  el.classList.add('show');
+  clearTimeout(window.toastTimer);
+  window.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+function filterInvoices() {
+  const filter = document.querySelector('.filter.active')?.dataset.filter || 'all';
+  const query = (document.getElementById('invoiceSearch')?.value || '').toLowerCase();
+  document.querySelectorAll('[data-kind][data-search]').forEach(row => {
+    const matchesFilter = filter === 'all' || row.dataset.kind === filter;
+    const matchesQuery = row.dataset.search.toLowerCase().includes(query);
+    row.style.display = matchesFilter && matchesQuery ? '' : 'none';
+  });
+}
+
+document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
+  document.querySelector('.filter.active')?.classList.remove('active');
+  button.classList.add('active');
+  filterInvoices();
+}));
+document.getElementById('invoiceSearch')?.addEventListener('input', filterInvoices);
+document.addEventListener('keydown', event => {
+  if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault();
+    const search = document.getElementById('globalSearch');
+    search?.classList.toggle('hidden');
+    search?.focus();
+  }
+});
+
+function previewInvoiceTotals() {
+  const rows = [...document.querySelectorAll('#lineItems .line-item')];
+  let subtotal = 0;
+  const preview = document.getElementById('previewLines');
+  if (preview) preview.replaceChildren();
+  rows.forEach(row => {
+    const removed = row.querySelector('input[name$="-DELETE"]')?.checked;
+    if (removed) return;
+    const quantity = Number(row.querySelector('input[name$="-quantity"]')?.value) || 0;
+    const price = Number(row.querySelector('input[name$="-unit_price"]')?.value) || 0;
+    const amount = Math.round(quantity * price);
+    subtotal += amount;
+    const description = row.querySelector('input[name$="-description"]')?.value || 'Prestation';
+    if (preview && (quantity || price || description)) {
+      const item = document.createElement('div');
+      item.className = 'preview-line preview-line-item';
+      const label = document.createElement('span');
+      const total = document.createElement('b');
+      label.textContent = description;
+      total.textContent = `${moneyFmt(amount)} FCFA`;
+      item.append(label, total);
+      preview.append(item);
+    }
+  });
+  const enabled = document.querySelector('input[name="vat_enabled"]')?.checked ?? true;
+  const rate = Number(document.getElementById('id_vat_rate')?.value) || 0;
+  const tax = enabled ? rows.reduce((sum, row) => {
+    if (row.querySelector('input[name$="-DELETE"]')?.checked) return sum;
+    const quantity = Number(row.querySelector('input[name$="-quantity"]')?.value) || 0;
+    const price = Number(row.querySelector('input[name$="-unit_price"]')?.value) || 0;
+    return sum + Math.round(Math.round(quantity * price) * rate / 100);
+  }, 0) : 0;
+  const clientSelect = document.getElementById('id_client');
+  const clientPreview = document.getElementById('previewClient');
+  if (clientPreview && clientSelect) clientPreview.textContent = clientSelect.selectedOptions[0]?.text || '—';
+  const subtotalNode = document.getElementById('subtotal');
+  const taxNode = document.getElementById('taxAmount');
+  const totalNode = document.getElementById('total');
+  if (subtotalNode) subtotalNode.textContent = `${moneyFmt(subtotal)} FCFA`;
+  if (taxNode) taxNode.textContent = `${moneyFmt(tax)} FCFA`;
+  if (totalNode) totalNode.innerHTML = `${moneyFmt(subtotal + tax)} <small>FCFA</small>`;
+}
+
+window.invoicePreview = () => ({ recalculate: previewInvoiceTotals });
+window.recalculateInvoicePreview = previewInvoiceTotals;
+
+window.removeInvoiceLine = button => {
+  const row = button.closest('.line-item');
+  const deleted = row?.querySelector('input[name$="-DELETE"]');
+  if (deleted) {
+    deleted.checked = true;
+    row.hidden = true;
+    previewInvoiceTotals();
+  }
+};
+
+window.toggleInvoicePreview = () => {
+  document.getElementById('invoicePreviewPanel')?.classList.toggle('mobile-visible');
+};
+
+document.body.addEventListener('htmx:afterSwap', event => {
+  if (event.target.id === 'lineItems') {
+    const totalForms = document.getElementById('id_lines-TOTAL_FORMS');
+    if (totalForms) totalForms.value = String(Number(totalForms.value) + 1);
+    previewInvoiceTotals();
+  }
+});
+
+document.body.addEventListener('client-added', event => {
+  const select = document.getElementById('id_client');
+  const { id, name } = event.detail || {};
+  if (select && id && name) {
+    const option = new Option(name, id, true, true);
+    select.add(option);
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  document.getElementById('quickClientDialog')?.close();
+});
+
+document.getElementById('modal')?.addEventListener('click', event => {
+  if (event.target.id === 'modal') event.target.classList.add('hidden');
+});
