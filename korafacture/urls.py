@@ -1,12 +1,19 @@
 from django.urls import path
+from django.views.generic import RedirectView
 
 from billing import views
 
 urlpatterns = [
-    path("", views.dashboard, name="dashboard"),
-    path("factures/", views.invoices, name="invoices"),
-    path("factures/nouvelle/", views.new_invoice, name="new_invoice"),
-    path("factures/<str:invoice_id>/", views.invoice_detail, name="invoice_detail"),
-    path("clients/", views.clients, name="clients"),
-    path("parametres/", views.settings, name="settings"),
+    path("", RedirectView.as_view(pattern_name="dashboard", permanent=False)),
+    path("app/", views.dashboard, name="dashboard"),
+    path("app/factures/", views.invoices, name="invoices"),
+    path("app/factures/nouvelle/", views.new_invoice, name="new_invoice"),
+    path("app/factures/<int:invoice_id>/", views.invoice_detail, name="invoice_detail"),
+    path("app/clients/", views.clients, name="clients"),
+    path("app/clients/nouveau/", views.client_create, name="client_create"),
+    path("app/clients/<int:client_id>/", views.client_detail, name="client_detail"),
+    path("app/clients/<int:client_id>/modifier/", views.client_edit, name="client_edit"),
+    path("app/clients/<int:client_id>/archiver/", views.client_archive, name="client_archive"),
+    path("app/clients/<int:client_id>/facture/", views.new_invoice, name="new_invoice_for_client"),
+    path("app/parametres/", views.settings, name="settings"),
 ]

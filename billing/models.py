@@ -59,6 +59,15 @@ class Client(models.Model):
     def __str__(self):
         return self.name
 
+    @property
+    def initials(self):
+        parts = self.name.split()
+        return "".join(part[0] for part in parts[:2]).upper()
+
+    @property
+    def color(self):
+        return ("clay", "blue", "green", "gold")[self.pk % 4]
+
 
 class Invoice(models.Model):
     class Status(models.TextChoices):
