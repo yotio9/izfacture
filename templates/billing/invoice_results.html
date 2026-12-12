@@ -1,0 +1,4 @@
+<div id="invoiceResults">
+  {% if invoices %}{% include 'billing/invoice_rows.html' %}{% else %}<div class="empty-state"><span class="empty-illustration">&#9635;</span><h3>Aucune facture trouv&eacute;e</h3><p>Essayez de modifier vos filtres ou cr&eacute;ez une facture.</p><a class="btn btn-primary" href="{% url 'new_invoice' %}">+ Nouvelle facture</a></div>{% endif %}
+  {% if pagination and pagination.paginator.num_pages > 1 %}<div class="table-footer"><span>Affichage de <b>{{ pagination.start_index }}&ndash;{{ pagination.end_index }}</b> sur {{ pagination.paginator.count }} factures</span><div>{% for link in pagination_links %}<a class="{% if link.current %}page-current{% endif %}" href="{{ link.url }}" hx-get="{{ link.url }}" hx-target="#invoiceResults" hx-swap="outerHTML" hx-push-url="true">{{ link.number }}</a>{% endfor %}</div></div>{% endif %}
+</div>

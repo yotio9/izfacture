@@ -1,29 +1,32 @@
-Ôªø# KoraFacture ‚Äî Phase 1
+# KoraFacture ó Phase 2
 
-Prototype Django mobile-first d'interface de facturation. Les √©crans utilisent des donn√©es statiques et les actions qui affichent une confirmation sont locales au navigateur.
+Application Django de facturation pour entrepreneurs, avec une interface mobile-first et des donnÈes persistÈes en SQLite. Cette phase utilise un utilisateur de dÈmonstration unique, sans authentification ni Supabase.
 
-## D√©marrer en local
+## DÈmarrer en local
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo
 python manage.py runserver
 ```
 
-Ouvrir http://127.0.0.1:8000/.
+Ouvrir http://127.0.0.1:8000/ (l'application est disponible sur `/app/`). `seed_demo` peut Ítre relancÈe sans crÈer de doublons.
 
-## √âcrans
+## FonctionnalitÈs
 
-- Tableau de bord : statistiques, graphique d'encaissements, relances WhatsApp et derni√®res factures.
-- Factures : recherche, filtres par statut et affichage tableau/cartes selon la taille d'√©cran.
-- Nouvelle facture : formulaire dynamique, lignes modifiables et calcul indicatif HT/TVA/TTC.
-- D√©tail : aper√ßu imprimable et chronologie statique.
-- Clients : recherche, coordonn√©es et formulaire modal de d√©monstration.
-- Param√®tres : entreprise et options de facturation statiques.
+- Tableau de bord alimentÈ par les donnÈes rÈelles, statistiques et relances.
+- CrÈation et suivi des factures, lignes dynamiques, calcul serveur des totaux et TVA, filtres, recherche et pagination.
+- Clients : recherche, fiche, historique, crÈation, modification et archivage.
+- DÈtail de facture, transitions de statut, paiements partiels, duplication et PDF.
+- Envoi de facture par le backend email console Django.
 
-## Composants
+## VÈrifications
 
-Navigation lat√©rale et barre mobile, boutons, badges de statut avec libell√©, cartes de statistiques, tableaux/cartes adaptatifs, champs, filtres, recherche, aper√ßu de facture, toast, modal et √©tats r√©actifs.
-
-Aucune base de donn√©es, authentification, persistance des formulaires, envoi r√©el, ni g√©n√©ration PDF c√¥t√© serveur n'est branch√©e en Phase 1. Les valeurs du formulaire sont une d√©monstration locale.
+```powershell
+python -m pytest
+python -m ruff check .
+python manage.py check
+```

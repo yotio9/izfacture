@@ -5,7 +5,7 @@ from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils import timezone
 
-from billing.models import Client, Invoice, InvoiceLine
+from billing.models import Client, Invoice, InvoiceLine, Payment
 
 
 class ClientForm(forms.ModelForm):
@@ -116,3 +116,39 @@ InvoiceLineFormSet = inlineformset_factory(
     min_num=1,
     validate_min=True,
 )
+
+
+class InvoiceFilterForm(forms.Form):
+    STATUS_CHOICES = [
+        ("", "Toutes"),
+        ("draft", "Brouillons"),
+        ("sent", "Envoyées"),
+        ("paid", "Payées"),
+        ("overdue", "En retard"),
+    ]
+    q = forms.CharField(required=False)
+    statut = forms.ChoiceField(required=False, choices=STATUS_CHOICES)
+    debut = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+    fin = forms.DateField(required=False, widget=forms.DateInput(attrs={"type": "date"}))
+
+    def clean(self):
+        cleaned = super().clean()
+        start, end = cleaned.get("debut"), cleaned.get("fin")
+        if start and end and end < start:
+            self.add_error("fin", "La date de fin doit suivre la date de début.")
+        return cleaned
+
+
+class PaymentForm(forms.ModelForm):
+    class Meta:
+        model = Payment
+        fields = ["amount", "method", "reference", "paid_on"]
+        widgets = {
+            "amount": forms.NumberInput(attrs={"min": "1", "inputmode": "numeric"}),
+            "paid_on": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+
+    def __init__(self, *args, invoice, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["amount"].initial = invoice.balance_due
+        self.fields["paid_on"].initial = timezone.localdate()

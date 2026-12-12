@@ -111,8 +111,37 @@ class Invoice(models.Model):
         return self.status == self.Status.SENT and self.due_date < timezone.localdate()
 
     @property
+    def status_class(self):
+        if self.is_overdue:
+            return "late"
+        return {
+            self.Status.DRAFT: "draft",
+            self.Status.SENT: "pending",
+            self.Status.PAID: "paid",
+            self.Status.CANCELLED: "draft",
+        }[self.status]
+
+    @property
+    def status_label(self):
+        return "En retard" if self.is_overdue else self.get_status_display()
+
+    @property
+    def days_overdue(self):
+        from django.utils import timezone
+
+        return max((timezone.localdate() - self.due_date).days, 0) if self.is_overdue else 0
+
+    @property
+    def initials(self):
+        return self.client.initials
+
+    @property
     def balance_due(self):
         return max(0, self.total - sum(self.payments.values_list("amount", flat=True)))
+
+    @property
+    def paid_total(self):
+        return min(self.total, sum(self.payments.values_list("amount", flat=True)))
 
     def __str__(self):
         return self.number

@@ -9,28 +9,34 @@ function toast(message) {
   window.toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-function filterInvoices() {
-  const filter = document.querySelector('.filter.active')?.dataset.filter || 'all';
-  const query = (document.getElementById('invoiceSearch')?.value || '').toLowerCase();
-  document.querySelectorAll('[data-kind][data-search]').forEach(row => {
-    const matchesFilter = filter === 'all' || row.dataset.kind === filter;
-    const matchesQuery = row.dataset.search.toLowerCase().includes(query);
-    row.style.display = matchesFilter && matchesQuery ? '' : 'none';
-  });
-}
-
-document.querySelectorAll('.filter').forEach(button => button.addEventListener('click', () => {
-  document.querySelector('.filter.active')?.classList.remove('active');
-  button.classList.add('active');
-  filterInvoices();
+document.querySelectorAll('[data-status-filter]').forEach(button => button.addEventListener('click', () => {
+  const form = button.closest('form');
+  const status = form?.querySelector('input[name="statut"]');
+  if (status) status.value = button.dataset.statusFilter;
+  form?.querySelectorAll('[data-status-filter]').forEach(item => item.classList.toggle('active', item === button));
 }));
-document.getElementById('invoiceSearch')?.addEventListener('input', filterInvoices);
 document.addEventListener('keydown', event => {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
     event.preventDefault();
     const search = document.getElementById('globalSearch');
     search?.classList.toggle('hidden');
     search?.focus();
+  }
+  if (event.key === 'Escape') document.getElementById('globalSearch')?.classList.add('hidden');
+});
+document.querySelector('.search-trigger')?.addEventListener('click', () => {
+  const search = document.getElementById('globalSearch');
+  search?.classList.remove('hidden');
+  search?.focus();
+});
+document.getElementById('globalSearch')?.addEventListener('input', event => {
+  const localSearch = document.querySelector('form.invoice-toolbar input[name="q"], .client-toolbar input[name="q"]');
+  if (!localSearch) return;
+  localSearch.value = event.target.value;
+  localSearch.dispatchEvent(new Event('input', { bubbles: true }));
+  if (!document.querySelector('form.invoice-toolbar')) {
+    clearTimeout(window.clientSearchTimer);
+    window.clientSearchTimer = setTimeout(() => localSearch.form?.requestSubmit(), 250);
   }
 });
 
