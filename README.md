@@ -1,32 +1,45 @@
-# KoraFacture ó Phase 2
+Ôªø# KoraFacture ‚Äî Phase 3
 
-Application Django de facturation pour entrepreneurs, avec une interface mobile-first et des donnÈes persistÈes en SQLite. Cette phase utilise un utilisateur de dÈmonstration unique, sans authentification ni Supabase.
+Application Django de facturation pour entrepreneurs, interface mobile-first et donn√©es persist√©es localement ou sur PostgreSQL Supabase. L'utilisateur de d√©monstration reste actif ; l'authentification Supabase est pr√©vue en Phase 4.
 
-## DÈmarrer en local
+## D√©marrer en local avec SQLite
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
+Copy-Item .env.example .env
 python manage.py migrate
 python manage.py seed_demo
 python manage.py runserver
 ```
 
-Ouvrir http://127.0.0.1:8000/ (l'application est disponible sur `/app/`). `seed_demo` peut Ítre relancÈe sans crÈer de doublons.
+Laisser `DATABASE_URL` vide pour SQLite. Ouvrir http://127.0.0.1:8000/ (l'application est disponible sur `/app/`). Le fichier `.env` contient uniquement les param√®tres locaux et ne doit jamais √™tre committ√©.
 
-## FonctionnalitÈs
+## Base de donn√©es Supabase
 
-- Tableau de bord alimentÈ par les donnÈes rÈelles, statistiques et relances.
-- CrÈation et suivi des factures, lignes dynamiques, calcul serveur des totaux et TVA, filtres, recherche et pagination.
-- Clients : recherche, fiche, historique, crÈation, modification et archivage.
-- DÈtail de facture, transitions de statut, paiements partiels, duplication et PDF.
-- Envoi de facture par le backend email console Django.
+Renseigner les variables de `.env` avec les URL de **d√©veloppement** et de la base de **test s√©par√©e**. `DATABASE_URL` utilise le pooler Supabase en mode transaction (port 6543) ; les connexions PostgreSQL exigent SSL, avec connexions persistantes d√©sactiv√©es et curseurs c√¥t√© serveur d√©sactiv√©s. `DIRECT_DATABASE_URL` utilise une connexion directe ou le pooler en mode session (port 5432) pour les migrations :
 
-## VÈrifications
+```powershell
+$env:DJANGO_SETTINGS_MODULE = "korafacture.settings.dev"
+$env:DJANGO_MIGRATE = "1"
+python manage.py migrate
+Remove-Item Env:DJANGO_MIGRATE
+```
+
+Ne lancez les tests d'int√©gration que sur `TEST_DATABASE_URL`, jamais sur la base de d√©veloppement ou de production. Les v√©rifications doivent refuser toute URL de test qui correspond √† une URL de d√©veloppement.
+
+## Fonctionnalit√©s
+
+- Tableau de bord, clients, factures, paiements partiels, filtres et recherche.
+- G√©n√©ration PDF et envoi via le backend email console Django.
+- Donn√©es de d√©monstration idempotentes avec `python manage.py seed_demo`.
+
+## V√©rifications
 
 ```powershell
 python -m pytest
 python -m ruff check .
+python manage.py makemigrations --check
 python manage.py check
 ```

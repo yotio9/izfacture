@@ -1,6 +1,6 @@
-import os
+﻿import os
 
 from django.core.wsgi import get_wsgi_application
 
-os.environ.setdefault("DJANGO_SETTINGS_MODULE", "korafacture.settings")
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "korafacture.settings.dev")
 application = get_wsgi_application()
