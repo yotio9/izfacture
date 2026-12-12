@@ -63,12 +63,12 @@ def test_compute_totals_mixed_rates_and_vat_can_be_disabled():
 
 
 @pytest.mark.django_db
-def test_numbering_increments_per_owner_prefix_and_year(owned_invoice):
+def test_numbering_increments_per_owner_year_with_selected_prefix(owned_invoice):
     owner, _ = owned_invoice
     assert next_invoice_number(owner, 2026) == "FAC-2026-0001"
     assert next_invoice_number(owner, 2026) == "FAC-2026-0002"
     assert next_invoice_number(owner, 2027) == "FAC-2027-0001"
-    assert next_invoice_number(owner, 2026, "DEV") == "DEV-2026-0001"
+    assert next_invoice_number(owner, 2026, "DEV") == "DEV-2026-0003"
 
 
 def test_allowed_status_transitions_and_timestamps(owned_invoice):

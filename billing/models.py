@@ -12,6 +12,7 @@ class OwnedManager(models.Manager.from_queryset(OwnedQuerySet)):
 
 
 class Profile(models.Model):
+    supabase_user_id = models.UUIDField(unique=True, null=True, blank=True)
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
@@ -48,6 +49,7 @@ class Client(models.Model):
 
     class Meta:
         ordering = ["name", "pk"]
+        indexes = [models.Index(fields=["owner", "name"], name="client_owner_name_idx")]
         constraints = [
             models.UniqueConstraint(
                 fields=["owner", "email"],
@@ -98,10 +100,28 @@ class Invoice(models.Model):
 
     class Meta:
         ordering = ["-issue_date", "-pk"]
+        indexes = [
+            models.Index(fields=["owner", "status"], name="inv_owner_status_idx"),
+            models.Index(fields=["owner", "due_date"], name="inv_owner_due_idx"),
+            models.Index(fields=["owner", "issue_date"], name="inv_owner_issue_idx"),
+        ]
         constraints = [
             models.UniqueConstraint(
                 fields=["owner", "number"], name="unique_invoice_number_per_owner"
-            )
+            ),
+            models.CheckConstraint(
+                condition=models.Q(status__in=["draft", "sent", "paid", "cancelled"]),
+                name="invoice_status_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(total__gte=0), name="invoice_total_nonnegative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(subtotal__gte=0), name="invoice_subtotal_nonnegative"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(vat_amount__gte=0), name="invoice_vat_nonnegative"
+            ),
         ]
 
     @property
@@ -158,6 +178,17 @@ class InvoiceLine(models.Model):
 
     class Meta:
         ordering = ["position", "pk"]
+        indexes = [
+            models.Index(fields=["invoice", "position"], name="line_invoice_position_idx")
+        ]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(quantity__gt=0), name="line_quantity_positive"
+            ),
+            models.CheckConstraint(
+                condition=models.Q(unit_price__gte=0), name="line_unit_price_nonnegative"
+            ),
+        ]
 
 
 class Payment(models.Model):
@@ -180,6 +211,11 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ["paid_on", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0), name="payment_amount_positive"
+            )
+        ]
 
 
 class InvoiceCounter(models.Model):
@@ -194,7 +230,6 @@ class InvoiceCounter(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=["owner", "year", "prefix"],
-                name="unique_invoice_counter_per_owner_year_prefix",
-            )
+                fields=["owner", "year"], name="unique_invoice_counter_per_owner_year"
+            ),
         ]

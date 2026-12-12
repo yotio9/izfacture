@@ -82,3 +82,39 @@ def test_profile_defaults(owner):
     assert profile.invoice_prefix == "FAC"
     assert profile.default_payment_terms_days == 30
     assert profile.currency == "XOF"
+
+
+def test_profile_supabase_user_id_is_unique(owner):
+    from uuid import uuid4
+
+    supabase_id = uuid4()
+    Profile.objects.create(user=owner, supabase_user_id=supabase_id)
+    second_owner = get_user_model().objects.create_user(username="second")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Profile.objects.create(user=second_owner, supabase_user_id=supabase_id)
+
+
+def test_database_rejects_invalid_invoice_line_and_payment_values(owner, client):
+    invoice = Invoice.objects.create(
+        owner=owner,
+        client=client,
+        number="FAC-2026-0002",
+        issue_date=date.today(),
+        due_date=date.today(),
+    )
+    with pytest.raises(IntegrityError), transaction.atomic():
+        InvoiceLine.objects.create(
+            invoice=invoice, description="Invalide", quantity=0, unit_price=1
+        )
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Payment.objects.create(owner=owner, invoice=invoice, amount=0, paid_on=date.today())
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Invoice.objects.filter(pk=invoice.pk).update(status="unknown")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Invoice.objects.filter(pk=invoice.pk).update(total=-1)
+
+
+def test_counter_is_unique_per_owner_and_year(owner):
+    InvoiceCounter.objects.create(owner=owner, year=2026, prefix="FAC")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        InvoiceCounter.objects.create(owner=owner, year=2026, prefix="INV")

@@ -8,7 +8,6 @@ def next_invoice_number(owner, year, prefix="FAC"):
     """Increment a per-owner/year counter; call inside the invoice creation transaction."""
     counter, _ = InvoiceCounter.objects.for_owner(owner).get_or_create(
         year=year,
-        prefix=prefix,
         defaults={"owner": owner, "last_number": 0},
     )
     counter = InvoiceCounter.objects.for_owner(owner).select_for_update().get(pk=counter.pk)
