@@ -12,6 +12,7 @@ from accounts import jwt as supabase_jwt
 def token_setup(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://project.supabase.co")
     monkeypatch.delenv("SUPABASE_JWT_SECRET", raising=False)
+    monkeypatch.setattr(supabase_jwt.settings, "SUPABASE_JWT_SECRET", "")
     key = ec.generate_private_key(ec.SECP256R1())
     kid = "local-test-key"
     public_jwk = jwt.algorithms.ECAlgorithm.to_jwk(key.public_key(), as_dict=True)
@@ -105,6 +106,11 @@ def test_hs256_is_refused_when_using_jwks(token_setup):
 def test_hs256_requires_explicit_symmetric_secret(monkeypatch):
     monkeypatch.setenv("SUPABASE_URL", "https://project.supabase.co")
     monkeypatch.setenv("SUPABASE_JWT_SECRET", "local-secret-with-at-least-32-bytes")
+    monkeypatch.setattr(
+        supabase_jwt.settings,
+        "SUPABASE_JWT_SECRET",
+        "local-secret-with-at-least-32-bytes",
+    )
     token = jwt.encode(
         {
             "sub": str(uuid.uuid4()),

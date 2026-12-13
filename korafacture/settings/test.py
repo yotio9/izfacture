@@ -4,3 +4,5 @@ from .base import *  # noqa: F403
 
 DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
 LOGO_STORAGE_BACKEND = "local"
+SUPABASE_URL = "https://project.supabase.co"
+SUPABASE_JWT_SECRET = "test-only-secret-with-more-than-32-bytes"

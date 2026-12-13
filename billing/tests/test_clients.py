@@ -2,10 +2,10 @@ from datetime import date
 
 import pytest
 from django.contrib.auth import get_user_model
-from django.test import Client as HttpClient
 from django.urls import reverse
 
 from billing.models import Client, Invoice, Payment
+from billing.tests.auth_helpers import authenticated_client
 
 
 @pytest.fixture
@@ -16,7 +16,7 @@ def demo_owner(db):
 
 @pytest.fixture
 def web_client(db):
-    return HttpClient()
+    return authenticated_client()
 
 
 @pytest.mark.django_db

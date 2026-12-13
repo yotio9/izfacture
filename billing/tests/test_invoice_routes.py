@@ -3,11 +3,11 @@ from datetime import date, timedelta
 import pytest
 from django.contrib.auth import get_user_model
 from django.core import mail
-from django.test import Client as HttpClient
 from django.test import override_settings
 from django.urls import reverse
 
 from billing.models import Client, Invoice, InvoiceLine, Payment, Profile
+from billing.tests.auth_helpers import authenticated_client
 
 
 @pytest.fixture
@@ -47,7 +47,7 @@ def demo_invoice_context(db):
 
 @pytest.fixture
 def web_client(db):
-    return HttpClient()
+    return authenticated_client()
 
 
 @pytest.mark.django_db

@@ -28,7 +28,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
-    "billing.middleware.DemoUserMiddleware",
+    "accounts.middleware.SupabaseAuthMiddleware",
 ]
 TEMPLATES = [
     {

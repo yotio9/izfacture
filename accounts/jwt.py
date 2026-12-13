@@ -7,11 +7,16 @@ import uuid
 from dataclasses import dataclass
 
 import jwt
+from django.conf import settings
 from jwt import InvalidTokenError, PyJWKClient
 
 
 class InvalidSupabaseToken(Exception):
     """A token cannot be trusted as a Supabase authenticated user."""
+
+
+class ExpiredSupabaseToken(InvalidSupabaseToken):
+    """A correctly signed access token has expired and may be refreshed."""
 
 
 @dataclass(frozen=True)
@@ -25,7 +30,8 @@ _jwks_clients: dict[str, PyJWKClient] = {}
 
 
 def _issuer() -> str:
-    url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    configured_url = getattr(settings, "SUPABASE_URL", None)
+    url = (configured_url or os.environ.get("SUPABASE_URL", "")).strip().rstrip("/")
     if not url:
         raise InvalidSupabaseToken("Supabase URL is not configured")
     return f"{url}/auth/v1"
@@ -43,7 +49,10 @@ def verify_access_token(token: str) -> SupabaseClaims:
     """Verify signature and required claims using an explicitly pinned algorithm."""
     try:
         issuer = _issuer()
-        symmetric_secret = os.environ.get("SUPABASE_JWT_SECRET", "").strip()
+        configured_secret = getattr(settings, "SUPABASE_JWT_SECRET", None)
+        symmetric_secret = (
+            configured_secret or os.environ.get("SUPABASE_JWT_SECRET", "")
+        ).strip()
         if symmetric_secret:
             algorithm = "HS256"
             header = jwt.get_unverified_header(token)
@@ -73,5 +82,7 @@ def verify_access_token(token: str) -> SupabaseClaims:
         if not isinstance(email, str) or not email.strip():
             raise InvalidTokenError("Missing email")
         return SupabaseClaims(sub=subject, email=email, exp=int(claims["exp"]))
+    except jwt.ExpiredSignatureError as exc:
+        raise ExpiredSupabaseToken("Expired Supabase access token") from exc
     except (InvalidTokenError, jwt.PyJWKClientError, KeyError, TypeError, ValueError) as exc:
         raise InvalidSupabaseToken("Invalid Supabase access token") from exc

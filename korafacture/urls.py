@@ -1,11 +1,15 @@
+import os
+
 from django.conf import settings
 from django.conf.urls.static import static
+from django.contrib import admin
 from django.urls import path
 from django.views.generic import RedirectView
 
 from billing import views
 
 urlpatterns = [
+    path(os.environ.get("DJANGO_ADMIN_PATH", "gestion-admin/").strip("/") + "/", admin.site.urls),
     path("", RedirectView.as_view(pattern_name="dashboard", permanent=False)),
     path("app/", views.dashboard, name="dashboard"),
     path("app/factures/", views.invoices, name="invoices"),

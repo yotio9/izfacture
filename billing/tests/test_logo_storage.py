@@ -6,7 +6,6 @@ import httpx
 import pytest
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import Client as HttpClient
 from django.test import override_settings
 from django.urls import reverse
 from PIL import Image
@@ -18,6 +17,7 @@ from billing.services.logo_storage import (
     logo_bytes_for_url,
     validate_and_encode_logo,
 )
+from billing.tests.auth_helpers import authenticated_client
 
 
 def make_image_bytes(image_format="PNG", size=(32, 32), exif=None):
@@ -70,7 +70,7 @@ def test_logo_larger_than_one_megabyte_is_rejected():
 def test_settings_upload_replaces_and_profile_deletion_removes_logo(tmp_path):
     owner = get_user_model().objects.create_user(username="demo")
     profile = Profile.objects.create(user=owner)
-    client = HttpClient()
+    client = authenticated_client(owner)
     url = reverse("settings")
 
     with override_settings(MEDIA_ROOT=tmp_path):
@@ -96,7 +96,7 @@ def test_settings_upload_replaces_and_profile_deletion_removes_logo(tmp_path):
 def test_settings_shows_validation_error_without_server_error():
     owner = get_user_model().objects.create_user(username="bad-logo-owner")
     Profile.objects.create(user=owner)
-    response = HttpClient().post(
+    response = authenticated_client(owner).post(
         reverse("settings"), {"logo": upload("fake.png", content=b"text renamed to png")}
     )
 
@@ -185,7 +185,9 @@ def test_supabase_storage_error_is_shown_without_server_error(monkeypatch):
             "save",
             side_effect=LogoStorageError("Le stockage du logo est momentanément indisponible."),
         ):
-            response = HttpClient().post(reverse("settings"), {"logo": upload()})
+            owner = get_user_model().objects.create_user(username="storage-error-owner")
+            Profile.objects.create(user=owner)
+            response = authenticated_client(owner).post(reverse("settings"), {"logo": upload()})
 
     assert response.status_code == 200
     assert "momentanément indisponible" in response.content.decode()
@@ -194,8 +196,10 @@ def test_supabase_storage_error_is_shown_without_server_error(monkeypatch):
 @pytest.mark.django_db
 @override_settings(LOGO_STORAGE_BACKEND="local")
 def test_uploaded_logo_is_scoped_to_current_demo_profile(tmp_path):
+    owner = get_user_model().objects.create_user(username="demo")
+    Profile.objects.create(user=owner)
     with override_settings(MEDIA_ROOT=tmp_path):
-        response = HttpClient().post(reverse("settings"), {"logo": upload()})
+        response = authenticated_client(owner).post(reverse("settings"), {"logo": upload()})
         assert response.status_code == 302
         demo = get_user_model().objects.get(username="demo")
         demo.profile.refresh_from_db()
