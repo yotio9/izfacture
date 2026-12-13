@@ -18,7 +18,7 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
-    "billing",
+    "billing.apps.BillingConfig",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -56,6 +56,8 @@ USE_I18N = True
 USE_TZ = True
 EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 LOGIN_URL = "/"
+LOGO_STORAGE_BACKEND = os.environ.get("LOGO_STORAGE_BACKEND", "local")
+SUPABASE_STORAGE_TIMEOUT = 5.0
 
 
 def database_from_url(url):

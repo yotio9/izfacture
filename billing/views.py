@@ -16,12 +16,14 @@ from .forms import (
     InvoiceForm,
     InvoiceLineForm,
     InvoiceLineFormSet,
+    LogoUploadForm,
     PaymentForm,
 )
 from .models import Client, Invoice
 from .selectors import clients_with_balances, dashboard_data, invoice_status_counts
 from .services.email import send_invoice_email
 from .services.invoices import save_draft
+from .services.logo_storage import LogoStorageError, store_profile_logo
 from .services.numbering import next_invoice_number
 from .services.payments import record_payment
 from .services.pdf import build_invoice_pdf
@@ -362,4 +364,14 @@ def client_archive(request, client_id):
 
 
 def settings(request):
-    return _page(request, "settings", "settings")
+    profile = request.user.profile
+    logo_form = LogoUploadForm(request.POST or None, request.FILES or None)
+    if request.method == "POST" and logo_form.is_valid():
+        try:
+            store_profile_logo(profile, logo_form.cleaned_data["logo"])
+        except LogoStorageError as error:
+            logo_form.add_error("logo", str(error))
+        else:
+            messages.success(request, "Logo de l’entreprise mis à jour.")
+            return redirect("settings")
+    return _page(request, "settings", "settings", profile=profile, logo_form=logo_form)

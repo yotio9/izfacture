@@ -152,3 +152,10 @@ class PaymentForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["amount"].initial = invoice.balance_due
         self.fields["paid_on"].initial = timezone.localdate()
+
+
+class LogoUploadForm(forms.Form):
+    logo = forms.FileField(
+        label="Logo de l’entreprise",
+        widget=forms.FileInput(attrs={"accept": ".png,.jpg,.jpeg,.webp"}),
+    )

@@ -1,5 +1,8 @@
 const moneyFmt = value => new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(Math.round(value || 0));
 
+const initialToast = document.getElementById('toast')?.dataset.message;
+if (initialToast) toast(initialToast);
+
 function toast(message) {
   const el = document.getElementById('toast');
   if (!el) return;

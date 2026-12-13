@@ -6,8 +6,16 @@ from reportlab.lib.enums import TA_RIGHT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import mm
-from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from reportlab.platypus import Image as PdfImage
+from reportlab.platypus import (
+    Paragraph,
+    SimpleDocTemplate,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
+from billing.services.logo_storage import logo_bytes_for_url
 from billing.templatetags.billing_format import format_fcfa
 
 GREEN = colors.HexColor("#0F6B4F")
@@ -57,9 +65,20 @@ def build_invoice_pdf(invoice, profile):
     right = ParagraphStyle("InvoiceRight", parent=body, alignment=TA_RIGHT)
     story = []
 
+    logo_data = logo_bytes_for_url(profile.logo_url)
+    if logo_data:
+        try:
+            issuer_mark = PdfImage(
+                BytesIO(logo_data), width=28 * mm, height=16 * mm, kind="proportional"
+            )
+        except (OSError, ValueError):
+            issuer_mark = _paragraph(profile.company_name, company)
+    else:
+        issuer_mark = _paragraph(profile.company_name, company)
+
     header = Table(
         [
-            [_paragraph(profile.company_name, company), _paragraph("FACTURE", heading)],
+            [issuer_mark, _paragraph("FACTURE", heading)],
             [_paragraph(profile.address, small), _paragraph(invoice.number, right)],
         ],
         colWidths=[87 * mm, 87 * mm],

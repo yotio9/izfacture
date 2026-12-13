@@ -27,7 +27,24 @@ python manage.py migrate
 Remove-Item Env:DJANGO_MIGRATE
 ```
 
-Ne lancez les tests d'intégration que sur `TEST_DATABASE_URL`, jamais sur la base de développement ou de production. Les vérifications doivent refuser toute URL de test qui correspond à une URL de développement.
+Les tests locaux utilisent SQLite en mémoire et ignorent les URL Supabase du fichier `.env`. La suite d'intégration PostgreSQL sur `TEST_DATABASE_URL` est reportée ; ne lancez pas de tests sur les URL Supabase de développement ou de production.
+
+## Row Level Security
+
+Les migrations activent la RLS sur les tables Django du schéma `public` et retirent les privilèges des rôles Supabase `anon` et `authenticated` lorsqu'ils existent. Aucune politique n'est créée : l'application n'utilise pas l'API REST Supabase et son rôle PostgreSQL privilégié contourne la RLS. L'isolation des utilisateurs reste appliquée par Django avec `OwnedQuerySet.for_owner(user)`.
+
+Après chaque migration, vérifier qu'aucune table publique n'est oubliée :
+
+```powershell
+$env:DJANGO_MIGRATE = "1"
+python manage.py migrate
+Remove-Item Env:DJANGO_MIGRATE
+python manage.py check_rls
+```
+
+## Stockage des logos
+
+Le stockage local est utilisé avec SQLite. Sur Supabase, renseigner `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY`, définir `LOGO_STORAGE_BACKEND=supabase`, puis exécuter `python manage.py setup_storage`. Le bucket `logos` est public uniquement en lecture ; les écritures et suppressions passent par le serveur.
 
 ## Fonctionnalités
 
