@@ -1,6 +1,8 @@
 
 from django.conf import settings
 from django.contrib import messages
+from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect, render
 from django.urls import reverse
@@ -11,6 +13,7 @@ from accounts import supabase_auth
 from accounts.forms import (
     AccountPasswordForm,
     ChangeEmailForm,
+    DeleteAccountForm,
     EmailForm,
     LoginForm,
     NewPasswordForm,
@@ -18,6 +21,7 @@ from accounts.forms import (
 )
 from accounts.jwt import InvalidSupabaseToken, verify_access_token
 from accounts.middleware import ACCESS_COOKIE, clear_auth_cookies, set_auth_cookies
+from billing.models import Client, Invoice, InvoiceCounter, InvoiceLine, Payment, Profile
 
 GENERIC_SIGNUP = (
     "Si cette adresse peut être utilisée, un message de confirmation vient d’être envoyé."
@@ -219,3 +223,36 @@ def change_email(request):
             request, "Confirmez la nouvelle adresse depuis le mail qui vient d’être envoyé."
         )
     return redirect("settings")
+
+
+@require_POST
+def delete_account(request):
+    form = DeleteAccountForm(request.POST)
+    email = request.user.email
+    if not form.is_valid() or form.cleaned_data["email"].casefold() != email.casefold():
+        messages.error(request, "L’adresse email ne correspond pas au compte.")
+        return redirect("settings")
+    try:
+        auth = supabase_auth.sign_in(email, form.cleaned_data["password"])
+        user_info = supabase_auth.get_user(auth["access_token"])
+        profile = request.user.profile
+        if str(user_info.get("id", "")).casefold() != str(profile.supabase_user_id).casefold():
+            raise supabase_auth.SupabaseAuthError("La vérification du compte a échoué.")
+        with transaction.atomic():
+            Payment.objects.for_owner(request.user).delete()
+            owned_invoices = Invoice.objects.for_owner(request.user)
+            InvoiceLine.objects.filter(invoice__in=owned_invoices).delete()
+            owned_invoices.delete()
+            Client.objects.for_owner(request.user).delete()
+            InvoiceCounter.objects.for_owner(request.user).delete()
+            Profile.objects.filter(user=request.user).delete()
+            user_model = get_user_model()
+            user_model.objects.filter(pk=request.user.pk).delete()
+            supabase_auth.admin_delete_user(str(profile.supabase_user_id))
+    except supabase_auth.SupabaseAuthError as error:
+        messages.error(request, str(error))
+        return redirect("settings")
+    response = redirect("signup")
+    clear_auth_cookies(response)
+    response.delete_cookie("sb_recovery", path="/", samesite="Lax")
+    return response

@@ -94,3 +94,11 @@ class AccountPasswordForm(forms.Form):
 
 class ChangeEmailForm(forms.Form):
     email = forms.EmailField(label="Nouvelle adresse email", max_length=254)
+
+
+class DeleteAccountForm(forms.Form):
+    email = forms.EmailField(label="Confirmez votre adresse email")
+    password = forms.CharField(
+        label="Mot de passe",
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+    )

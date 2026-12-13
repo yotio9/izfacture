@@ -1,6 +1,6 @@
 ﻿# KoraFacture — Phase 3
 
-Application Django de facturation pour entrepreneurs, interface mobile-first et données persistées localement ou sur PostgreSQL Supabase. L'utilisateur de démonstration reste actif ; l'authentification Supabase est prévue en Phase 4.
+Application Django de facturation pour entrepreneurs, interface mobile-first et donn?es persist?es localement ou sur PostgreSQL Supabase. Supabase Auth g?re les comptes ; les sessions web utilisent des cookies HttpOnly v?rifi?s par Django.
 
 ## Démarrer en local avec SQLite
 
@@ -10,11 +10,11 @@ python -m venv .venv
 pip install -r requirements.txt
 Copy-Item .env.example .env
 python manage.py migrate
-python manage.py seed_demo
+
 python manage.py runserver
 ```
 
-Laisser `DATABASE_URL` vide pour SQLite. Ouvrir http://127.0.0.1:8000/ (l'application est disponible sur `/app/`). Le fichier `.env` contient uniquement les paramètres locaux et ne doit jamais être committé.
+Laisser `DATABASE_URL` vide pour SQLite. Configurer `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` dans `.env`, puis ouvrir http://127.0.0.1:8000/inscription. Confirmer l?adresse email avant de se connecter. Pour charger les donn?es d?exemple apr?s cr?ation du compte : `python manage.py seed_demo --email votre@email`. Le fichier `.env` ne doit jamais ?tre committ?.
 
 ## Base de données Supabase
 
@@ -60,3 +60,4 @@ python -m ruff check .
 python manage.py makemigrations --check
 python manage.py check
 ```
+- Inscription, confirmation email, connexion, r?cup?ration de mot de passe et d?connexion via Supabase Auth.

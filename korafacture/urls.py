@@ -31,6 +31,7 @@ urlpatterns = [
     path("deconnexion", account_views.logout, name="logout"),
     path("app/compte/mot-de-passe", account_views.change_password, name="change_password"),
     path("app/compte/email", account_views.change_email, name="change_email"),
+    path("app/compte/supprimer", account_views.delete_account, name="delete_account"),
     path(os.environ.get("DJANGO_ADMIN_PATH", "gestion-admin/").strip("/") + "/", admin_site.urls),
     path("", RedirectView.as_view(pattern_name="dashboard", permanent=False)),
     path("app/", views.dashboard, name="dashboard"),

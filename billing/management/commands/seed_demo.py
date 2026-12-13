@@ -1,28 +1,35 @@
+import os
 from datetime import date, timedelta
 from decimal import Decimal
 
-from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
-from django.db import transaction
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+from django.db import models, transaction
 
 from billing.models import Client, Invoice, InvoiceLine, Payment, Profile
 from billing.services.totals import compute_totals
 
 
 class Command(BaseCommand):
-    help = "Create repeatable local demo data for KoraFacture."
+    help = "Create repeatable demo data for an existing Supabase account (local/dev only)."
+
+    def add_arguments(self, parser):
+        parser.add_argument("--email", required=True, help="Email d’un compte déjà créé.")
 
     @transaction.atomic
     def handle(self, *args, **options):
-        owner, _ = get_user_model().objects.get_or_create(
-            username="demo",
-            defaults={
-                "email": "demo@korafacture.local",
-                "first_name": "Aminata",
-                "last_name": "Mensah",
-            },
+        if not settings.DEBUG or os.environ.get("ENVIRONMENT", "").lower() == "production":
+            raise CommandError("seed_demo est désactivé en production.")
+        email = options["email"].strip()
+        profile = (
+            Profile.objects.filter(supabase_user_id__isnull=False)
+            .filter(models.Q(email__iexact=email) | models.Q(user__email__iexact=email))
+            .select_related("user")
+            .first()
         )
-        Profile.objects.get_or_create(user=owner)
+        if not profile:
+            raise CommandError("Aucun compte KoraFacture existant ne correspond à cet email.")
+        owner = profile.user
         clients = [
             (
                 "Awa Traoré",
