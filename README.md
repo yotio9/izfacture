@@ -61,3 +61,4 @@ python manage.py makemigrations --check
 python manage.py check
 ```
 - Inscription, confirmation email, connexion, r?cup?ration de mot de passe et d?connexion via Supabase Auth.
+# izfacture
