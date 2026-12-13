@@ -1,4 +1,4 @@
-﻿import os
+import os
 from pathlib import Path
 
 import dj_database_url
@@ -59,8 +59,9 @@ LOGIN_URL = "/"
 
 
 def database_from_url(url):
-    database = dj_database_url.parse(url, conn_max_age=0, ssl_require=True)
+    database = dj_database_url.parse(url, conn_max_age=0)
     if database["ENGINE"] == "django.db.backends.postgresql":
+        database.setdefault("OPTIONS", {})["sslmode"] = "require"
         database["DISABLE_SERVER_SIDE_CURSORS"] = True
     return database
 
