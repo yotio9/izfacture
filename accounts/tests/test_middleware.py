@@ -4,7 +4,8 @@ from types import SimpleNamespace
 import pytest
 from django.contrib.auth import get_user_model
 from django.http import HttpResponse
-from django.test import RequestFactory, override_settings
+from django.test import Client, RequestFactory, override_settings
+from django.urls import reverse
 
 from accounts import middleware
 from accounts.jwt import ExpiredSupabaseToken, InvalidSupabaseToken
@@ -43,11 +44,21 @@ def test_public_route_skips_authentication(request_factory):
     assert response.content == b"public"
 
 
+@override_settings(DEBUG=False)
+def test_auth_cookies_are_secure_outside_debug(request_factory):
+    response = middleware.set_auth_cookies(
+        HttpResponse(),
+        {"access_token": "access", "refresh_token": "refresh", "expires_in": 3600},
+    )
+    assert response.cookies[middleware.ACCESS_COOKIE]["secure"]
+    assert response.cookies[middleware.REFRESH_COOKIE]["secure"]
+
+
 @pytest.mark.django_db
 def test_valid_token_creates_user_profile_without_password(request_factory, monkeypatch):
     user_claims = claims()
     monkeypatch.setattr(middleware, "verify_access_token", lambda token: user_claims)
-    request = request_factory.get("/app/")
+    request = request_factory.get("/app/parametres/")
     request.COOKIES[middleware.ACCESS_COOKIE] = "opaque-access"
     response = middleware.SupabaseAuthMiddleware(
         lambda req: HttpResponse(str(req.user.pk))
@@ -64,7 +75,7 @@ def test_valid_token_creates_user_profile_without_password(request_factory, monk
 @override_settings(DEBUG=False)
 def test_valid_token_sets_secure_cookie_and_no_store(request_factory, monkeypatch):
     monkeypatch.setattr(middleware, "verify_access_token", lambda token: claims())
-    request = request_factory.get("/app/")
+    request = request_factory.get("/app/parametres/")
     request.COOKIES[middleware.ACCESS_COOKIE] = "opaque-access"
     response = middleware.SupabaseAuthMiddleware(lambda req: HttpResponse())(request)
     assert response["Cache-Control"] == "private, no-store"
@@ -90,7 +101,7 @@ def test_expired_token_refreshes_once_and_sets_rotated_cookies(request_factory, 
         lambda token: refresh_calls.append(token)
         or {"access_token": "new-access", "refresh_token": "new-refresh", "expires_in": 120},
     )
-    request = request_factory.get("/app/")
+    request = request_factory.get("/app/parametres/")
     request.COOKIES.update({middleware.ACCESS_COOKIE: "old", middleware.REFRESH_COOKIE: "refresh"})
     response = middleware.SupabaseAuthMiddleware(lambda req: HttpResponse())(request)
     assert refresh_calls == ["refresh"]
@@ -110,3 +121,19 @@ def test_invalid_token_clears_cookies(request_factory, monkeypatch):
     response = middleware.SupabaseAuthMiddleware(lambda req: HttpResponse())(request)
     assert response.cookies[middleware.ACCESS_COOKIE]["max-age"] == 0
     assert response.cookies[middleware.REFRESH_COOKIE]["max-age"] == 0
+
+
+@pytest.mark.django_db
+def test_every_declared_app_route_redirects_without_session():
+    from korafacture.urls import urlpatterns
+
+    client = Client()
+    for pattern in urlpatterns:
+        route = pattern.pattern._route
+        if not route.startswith("app/"):
+            continue
+        kwargs = {name: 1 for name in pattern.pattern.converters}
+        path = reverse(pattern.name, kwargs=kwargs) if pattern.name else f"/{route}"
+        response = client.get(path)
+        assert response.status_code == 302, (pattern.name, path, response.status_code)
+        assert response["Location"].startswith("/connexion?next=")

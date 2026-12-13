@@ -18,7 +18,7 @@ Tailwind CSS, Supabase (Postgres + Auth), déploiement Render. Interface en fran
 - Lancer : `python manage.py runserver`
 - Tests : `pytest`
 - Lint : `ruff check .`
-- Données de démo : `python manage.py seed_demo`
+- Données de démo : `python manage.py seed_demo --email adresse@exemple.ci` (compte existant, environnement local uniquement)
 - Build CSS : `tailwindcss -i static/src/input.css -o static/dist/output.css`
 
 ## Méthode de travail

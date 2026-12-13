@@ -13,10 +13,14 @@ def authenticated_client(user=None):
     if user is None:
         user, _ = get_user_model().objects.get_or_create(username="demo")
     profile, _ = Profile.objects.get_or_create(user=user)
+    if not profile.company_name:
+        profile.company_name = "Kora Studio"
     if not profile.supabase_user_id:
         profile.supabase_user_id = uuid.uuid5(uuid.NAMESPACE_URL, f"test:{user.pk}")
         profile.email = user.email or "demo@example.test"
-        profile.save(update_fields=["supabase_user_id", "email"])
+        profile.save(update_fields=["supabase_user_id", "email", "company_name"])
+    elif profile.company_name == "Kora Studio":
+        profile.save(update_fields=["company_name"])
     email = profile.email or user.email or "demo@example.test"
     token = jwt.encode(
         {

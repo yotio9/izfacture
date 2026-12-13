@@ -1,6 +1,6 @@
-﻿# KoraFacture — Phase 3
+# KoraFacture - Phase 4
 
-Application Django de facturation pour entrepreneurs, interface mobile-first et donn?es persist?es localement ou sur PostgreSQL Supabase. Supabase Auth g?re les comptes ; les sessions web utilisent des cookies HttpOnly v?rifi?s par Django.
+Application Django de facturation pour entrepreneurs, interface mobile-first et donnees persistees localement ou sur PostgreSQL Supabase. Supabase Auth gere les comptes ; les sessions web utilisent des cookies HttpOnly verifies par Django.
 
 ## Démarrer en local avec SQLite
 
@@ -14,7 +14,7 @@ python manage.py migrate
 python manage.py runserver
 ```
 
-Laisser `DATABASE_URL` vide pour SQLite. Configurer `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` dans `.env`, puis ouvrir http://127.0.0.1:8000/inscription. Confirmer l?adresse email avant de se connecter. Pour charger les donn?es d?exemple apr?s cr?ation du compte : `python manage.py seed_demo --email votre@email`. Le fichier `.env` ne doit jamais ?tre committ?.
+Laisser `DATABASE_URL` vide pour SQLite. Configurer `SUPABASE_URL`, `SUPABASE_ANON_KEY` et `SUPABASE_SERVICE_ROLE_KEY` dans `.env`, puis ouvrir http://127.0.0.1:8000/inscription. Confirmer l'adresse email avant de se connecter. Pour charger les donnees d'exemple apres creation du compte : `python manage.py seed_demo --email votre@email`. Le fichier `.env` ne doit jamais etre commite.
 
 ## Base de données Supabase
 
@@ -50,7 +50,7 @@ Le stockage local est utilisé avec SQLite. Sur Supabase, renseigner `SUPABASE_U
 
 - Tableau de bord, clients, factures, paiements partiels, filtres et recherche.
 - Génération PDF et envoi via le backend email console Django.
-- Données de démonstration idempotentes avec `python manage.py seed_demo`.
+- Donnees de demonstration idempotentes pour un compte existant avec `python manage.py seed_demo --email adresse` (desactive quand `DEBUG=False`).
 
 ## Vérifications
 

@@ -8,6 +8,7 @@ from accounts import supabase_auth
 from accounts.jwt import SupabaseClaims
 
 
+@pytest.mark.django_db
 def test_signup_uses_generic_response_even_if_provider_reports_duplicate(monkeypatch):
     monkeypatch.setattr(
         supabase_auth,
@@ -35,6 +36,7 @@ def test_signup_uses_generic_response_even_if_provider_reports_duplicate(monkeyp
     "password,confirmation",
     [("1234567890", "1234567890"), ("short", "short"), ("long-password", "different-password")],
 )
+@pytest.mark.django_db
 def test_signup_rejects_weak_or_mismatched_password(password, confirmation):
     response = Client().post(
         reverse("signup_submit"),
@@ -49,6 +51,7 @@ def test_signup_rejects_weak_or_mismatched_password(password, confirmation):
     assert b"error" in response.content.lower() or "caract" in response.content.decode().lower()
 
 
+@pytest.mark.django_db
 def test_login_sets_http_only_cookie_and_respects_internal_next(monkeypatch):
     monkeypatch.setattr(
         supabase_auth,
@@ -73,6 +76,7 @@ def test_login_sets_http_only_cookie_and_respects_internal_next(monkeypatch):
         assert response.cookies[name]["samesite"] == "Lax"
 
 
+@pytest.mark.django_db
 def test_login_error_does_not_echo_provider_details(monkeypatch):
     monkeypatch.setattr(
         supabase_auth,
@@ -90,6 +94,7 @@ def test_login_error_does_not_echo_provider_details(monkeypatch):
     assert "Adresse email ou mot de passe incorrect." in response.content.decode()
 
 
+@pytest.mark.django_db
 def test_recovery_is_generic_and_logout_is_post_only(monkeypatch):
     monkeypatch.setattr(supabase_auth, "recover", lambda email: {})
     client = Client()
@@ -99,6 +104,29 @@ def test_recovery_is_generic_and_logout_is_post_only(monkeypatch):
     monkeypatch.setattr(supabase_auth, "sign_out", lambda access: {})
     response = client.post(reverse("logout"))
     assert response.status_code == 302
+
+
+@pytest.mark.django_db
+def test_login_sixth_attempt_is_limited_across_clients(monkeypatch):
+    calls = []
+
+    def fail_login(email, password):
+        calls.append(email)
+        raise supabase_auth.SupabaseAuthError(
+            "Adresse email ou mot de passe incorrect.", code="invalid_credentials"
+        )
+
+    monkeypatch.setattr(supabase_auth, "sign_in", fail_login)
+    statuses = []
+    for _ in range(6):
+        client = Client()
+        response = client.post(
+            reverse("login_submit"),
+            {"email": "owner@example.test", "password": "incorrect-password"},
+        )
+        statuses.append(response.status_code)
+    assert statuses == [200, 200, 200, 200, 200, 429]
+    assert len(calls) == 5
 
 
 def test_auth_posts_require_csrf_token():

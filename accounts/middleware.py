@@ -6,6 +6,7 @@ import time
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.http import HttpResponse, HttpResponseRedirect
@@ -137,11 +138,20 @@ class SupabaseAuthMiddleware:
             if claims.exp <= time.time() + 60 and refresh_token and not refreshed:
                 refreshed = supabase_auth.refresh(refresh_token)
                 claims = verify_access_token(refreshed["access_token"])
-            request.user, _ = user_for_claims(claims)
+            request.user, profile = user_for_claims(claims)
         except (InvalidSupabaseToken, supabase_auth.SupabaseAuthError, KeyError, ValueError):
             return _login_response(request)
 
-        response = self.get_response(request)
+        if not profile.company_name and request.path != "/app/parametres/":
+            if not request.session.get("onboarding_message_shown"):
+                messages.info(
+                    request,
+                    "Bienvenue ! Renseignez le nom de votre entreprise pour commencer.",
+                )
+                request.session["onboarding_message_shown"] = True
+            response = HttpResponseRedirect("/app/parametres/")
+        else:
+            response = self.get_response(request)
         response["Cache-Control"] = "private, no-store"
         if refreshed:
             set_auth_cookies(response, refreshed)

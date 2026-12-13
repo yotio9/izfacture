@@ -21,6 +21,7 @@ from accounts.forms import (
 )
 from accounts.jwt import InvalidSupabaseToken, verify_access_token
 from accounts.middleware import ACCESS_COOKIE, clear_auth_cookies, set_auth_cookies
+from accounts.rate_limit import is_rate_limited, log_login_failure
 from billing.models import Client, Invoice, InvoiceCounter, InvoiceLine, Payment, Profile
 
 GENERIC_SIGNUP = (
@@ -29,10 +30,17 @@ GENERIC_SIGNUP = (
 GENERIC_RECOVERY = (
     "Si un compte correspond à cette adresse, un lien de réinitialisation vient d’être envoyé."
 )
+RATE_LIMIT_MESSAGE = "Trop de tentatives. Attendez quelques minutes avant de réessayer."
 
 
 def _auth(request, view, **context):
     return render(request, "accounts/auth.html", {"view": view, **context})
+
+
+def _limited_response(request, view, form, **context):
+    response = _auth(request, view, form=form, error=RATE_LIMIT_MESSAGE, **context)
+    response.status_code = 429
+    return response
 
 
 def _safe_next(request):
@@ -49,6 +57,9 @@ def signup(request):
 
 @require_POST
 def signup_submit(request):
+    email = request.POST.get("email", "")
+    if is_rate_limited(request, scope="signup", email=email):
+        return _limited_response(request, "signup", SignupForm(request.POST))
     form = SignupForm(request.POST)
     if not form.is_valid():
         return _auth(request, "signup", form=form)
@@ -69,6 +80,9 @@ def login(request):
 @require_POST
 def login_submit(request):
     next_url = _safe_next(request)
+    email = request.POST.get("email", "")
+    if is_rate_limited(request, scope="login", email=email):
+        return _limited_response(request, "login", LoginForm(request.POST), next=next_url)
     form = LoginForm(request.POST)
     if not form.is_valid():
         return _auth(request, "login", form=form, next=next_url)
@@ -78,11 +92,13 @@ def login_submit(request):
         if claims.email.casefold() != form.cleaned_data["email"].casefold():
             raise InvalidSupabaseToken("Email mismatch")
     except supabase_auth.SupabaseAuthError as error:
+        log_login_failure(request, form.cleaned_data["email"])
         context = {"form": form, "next": next_url, "error": str(error)}
         if error.code == "email_not_confirmed":
             context["resend_email"] = form.cleaned_data["email"]
         return _auth(request, "login", **context)
     except (InvalidSupabaseToken, KeyError):
+        log_login_failure(request, form.cleaned_data["email"])
         return _auth(
             request,
             "login",
@@ -96,6 +112,9 @@ def login_submit(request):
 
 @require_POST
 def resend_confirmation(request):
+    email = request.POST.get("email", "")
+    if is_rate_limited(request, scope="resend", email=email):
+        return _limited_response(request, "login", LoginForm(), resend_email=email)
     form = EmailForm(request.POST)
     if form.is_valid():
         try:
@@ -139,6 +158,9 @@ def recover(request):
 
 @require_POST
 def recover_submit(request):
+    email = request.POST.get("email", "")
+    if is_rate_limited(request, scope="recovery", email=email):
+        return _limited_response(request, "recover", EmailForm(request.POST))
     form = EmailForm(request.POST)
     if form.is_valid():
         try:
