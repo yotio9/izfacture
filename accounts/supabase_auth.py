@@ -116,6 +116,10 @@ def recover(email: str) -> dict:
     return _request("POST", "recover", json={"email": email})
 
 
+def resend_confirmation(email: str) -> dict:
+    return _request("POST", "resend", json={"email": email, "type": "signup"})
+
+
 def update_user(
     access_token: str, *, password: str | None = None, email: str | None = None
 ) -> dict:

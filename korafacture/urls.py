@@ -2,14 +2,36 @@ import os
 
 from django.conf import settings
 from django.conf.urls.static import static
-from django.contrib import admin
 from django.urls import path
 from django.views.generic import RedirectView
 
+from accounts import views as account_views
+from accounts.admin import admin_site
 from billing import views
 
 urlpatterns = [
-    path(os.environ.get("DJANGO_ADMIN_PATH", "gestion-admin/").strip("/") + "/", admin.site.urls),
+    path("inscription", account_views.signup, name="signup"),
+    path("inscription/submit", account_views.signup_submit, name="signup_submit"),
+    path("connexion", account_views.login, name="login"),
+    path("connexion/submit", account_views.login_submit, name="login_submit"),
+    path("auth/confirm", account_views.confirm_email, name="confirm_email"),
+    path(
+        "auth/renvoyer-confirmation",
+        account_views.resend_confirmation,
+        name="resend_confirmation",
+    ),
+    path("mot-de-passe-oublie", account_views.recover, name="recover"),
+    path("mot-de-passe-oublie/submit", account_views.recover_submit, name="recover_submit"),
+    path("nouveau-mot-de-passe", account_views.new_password, name="new_password"),
+    path(
+        "nouveau-mot-de-passe/submit",
+        account_views.new_password_submit,
+        name="new_password_submit",
+    ),
+    path("deconnexion", account_views.logout, name="logout"),
+    path("app/compte/mot-de-passe", account_views.change_password, name="change_password"),
+    path("app/compte/email", account_views.change_email, name="change_email"),
+    path(os.environ.get("DJANGO_ADMIN_PATH", "gestion-admin/").strip("/") + "/", admin_site.urls),
     path("", RedirectView.as_view(pattern_name="dashboard", permanent=False)),
     path("app/", views.dashboard, name="dashboard"),
     path("app/factures/", views.invoices, name="invoices"),

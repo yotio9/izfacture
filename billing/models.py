@@ -17,7 +17,7 @@ class Profile(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile"
     )
     email = models.EmailField(blank=True)
-    company_name = models.CharField(max_length=160, default="Kora Studio")
+    company_name = models.CharField(max_length=160, blank=True, default="")
     address = models.CharField(max_length=255, blank=True)
     phone = models.CharField(max_length=40, blank=True)
     logo_url = models.URLField(blank=True)

@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from .forms import (
     ClientForm,
+    CompanySettingsForm,
     InvoiceFilterForm,
     InvoiceForm,
     InvoiceLineForm,
@@ -366,7 +367,14 @@ def client_archive(request, client_id):
 def settings(request):
     profile = request.user.profile
     logo_form = LogoUploadForm(request.POST or None, request.FILES or None)
-    if request.method == "POST" and logo_form.is_valid():
+    company_form = CompanySettingsForm(
+        request.POST if "company_save" in request.POST else None, instance=profile
+    )
+    if request.method == "POST" and "company_save" in request.POST and company_form.is_valid():
+        company_form.save()
+        messages.success(request, "Les informations de votre entreprise ont été mises à jour.")
+        return redirect("settings")
+    if request.method == "POST" and "logo" in request.FILES and logo_form.is_valid():
         try:
             store_profile_logo(profile, logo_form.cleaned_data["logo"])
         except LogoStorageError as error:
@@ -374,4 +382,11 @@ def settings(request):
         else:
             messages.success(request, "Logo de l’entreprise mis à jour.")
             return redirect("settings")
-    return _page(request, "settings", "settings", profile=profile, logo_form=logo_form)
+    return _page(
+        request,
+        "settings",
+        "settings",
+        profile=profile,
+        logo_form=logo_form,
+        company_form=company_form,
+    )

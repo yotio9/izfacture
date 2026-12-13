@@ -1,0 +1,47 @@
+{% load static %}<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#faf7f2">
+  <title>{% if view == 'signup' %}Créer un compte{% elif view == 'login' %}Connexion{% elif view == 'recover' %}Mot de passe oublié{% elif view == 'new_password' %}Nouveau mot de passe{% else %}Confirmation{% endif %} · KoraFacture</title>
+  <link rel="stylesheet" href="{% static 'app.css' %}">
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <a class="auth-brand" href="/" aria-label="KoraFacture, accueil"><span class="auth-mark">k<span>·</span></span><span>Kora<strong>Facture</strong></span></a>
+    <section class="auth-card">
+      <div class="auth-heading"><span class="auth-kicker">VOTRE CARNET DE COMMERCE</span>
+        {% if view == 'signup' %}<h1>Créez votre espace</h1><p>Vos factures et vos clients, réunis au même endroit.</p>
+        {% elif view == 'login' %}<h1>Ravi de vous revoir</h1><p>Connectez-vous pour retrouver votre activité.</p>
+        {% elif view == 'recover' %}<h1>Mot de passe oublié ?</h1><p>Nous vous enverrons un lien sécurisé par email.</p>
+        {% elif view == 'new_password' %}<h1>Choisissez un nouveau mot de passe</h1><p>Utilisez au moins 10 caractères.</p>
+        {% elif view == 'confirm_error' %}<h1>Ce lien n’est plus valide</h1><p>Demandez un nouveau lien pour continuer.</p>
+        {% else %}<h1>Vérifiez votre boîte mail</h1><p>Suivez le lien reçu pour confirmer votre adresse.</p>{% endif %}
+      </div>
+      {% if messages %}<div class="auth-messages">{% for message in messages %}<p class="auth-message">{{ message }}</p>{% endfor %}</div>{% endif %}
+      {% if error %}<p class="auth-message auth-error" role="alert">{{ error }}</p>{% endif %}
+      {% if view == 'signup' %}
+        <form method="post" action="{% url 'signup_submit' %}" class="auth-form">{% csrf_token %}
+          {% include 'accounts/fields.html' with form=form %}
+          <p class="auth-help">Au moins 10 caractères. Évitez un mot de passe composé uniquement de chiffres.</p>
+          <button class="auth-submit" type="submit">Créer mon compte</button>
+        </form><p class="auth-switch">Vous avez déjà un compte ? <a href="{% url 'login' %}">Se connecter</a></p>
+      {% elif view == 'login' %}
+        <form method="post" action="{% url 'login_submit' %}" class="auth-form">{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+          {% include 'accounts/fields.html' with form=form %}
+          <button class="auth-submit" type="submit">Se connecter</button>
+        </form><a class="auth-secondary-link" href="{% url 'recover' %}">Mot de passe oublié ?</a>
+        {% if resend_email %}<form method="post" action="{% url 'resend_confirmation' %}" class="auth-resend">{% csrf_token %}<input type="hidden" name="email" value="{{ resend_email }}"><button type="submit">Renvoyer le mail de confirmation</button></form>{% endif %}
+        <p class="auth-switch">Pas encore de compte ? <a href="{% url 'signup' %}">Créer un compte</a></p>
+      {% elif view == 'recover' %}
+        <form method="post" action="{% url 'recover_submit' %}" class="auth-form">{% csrf_token %}{% include 'accounts/fields.html' with form=form %}<button class="auth-submit" type="submit">Recevoir le lien</button></form>
+        <p class="auth-switch"><a href="{% url 'login' %}">Retour à la connexion</a></p>
+      {% elif view == 'new_password' %}
+        <form method="post" action="{% url 'new_password_submit' %}" class="auth-form">{% csrf_token %}{% include 'accounts/fields.html' with form=form %}<button class="auth-submit" type="submit">Mettre à jour le mot de passe</button></form>
+      {% elif view == 'confirm_error' %}<a class="auth-submit auth-submit-link" href="{% url 'recover' %}">Demander un nouveau lien</a>
+      {% else %}<a class="auth-submit auth-submit-link" href="{% url 'login' %}">Aller à la connexion</a>{% endif %}
+    </section>
+    <p class="auth-footer">Un outil simple pour votre activité, partout en Afrique de l’Ouest.</p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,2 @@
+{% for field in form %}{% if field.name != 'terms' %}<div class="auth-field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% for error in field.errors %}<small class="auth-field-error">{{ error }}</small>{% endfor %}</div>{% endif %}{% endfor %}
+{% if form.terms %}<label class="auth-terms">{{ form.terms }}<span>{{ form.terms.label }}</span></label>{% for error in form.terms.errors %}<small class="auth-field-error">{{ error }}</small>{% endfor %}{% endif %}

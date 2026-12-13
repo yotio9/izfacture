@@ -5,7 +5,7 @@ from django import forms
 from django.forms import BaseInlineFormSet, inlineformset_factory
 from django.utils import timezone
 
-from billing.models import Client, Invoice, InvoiceLine, Payment
+from billing.models import Client, Invoice, InvoiceLine, Payment, Profile
 
 
 class ClientForm(forms.ModelForm):
@@ -159,3 +159,16 @@ class LogoUploadForm(forms.Form):
         label="Logo de l’entreprise",
         widget=forms.FileInput(attrs={"accept": ".png,.jpg,.jpeg,.webp"}),
     )
+
+
+class CompanySettingsForm(forms.ModelForm):
+    class Meta:
+        model = Profile
+        fields = ["company_name", "address", "phone", "nif", "rccm"]
+        labels = {
+            "company_name": "Nom de l’entreprise",
+            "address": "Adresse professionnelle",
+            "phone": "Téléphone",
+            "nif": "NIF",
+            "rccm": "RCCM",
+        }
